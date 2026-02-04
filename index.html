@@ -182,6 +182,43 @@
       font-size: 18px;
       font-weight: bold;
     }
+    .input-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .input-controls {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    .char-counter {
+      font-size: 14px;
+      color: #888;
+      font-family: monospace;
+    }
+    .char-counter.warning {
+      color: #ff6b6b;
+    }
+    .char-counter.limit {
+      color: #ff3333;
+      font-weight: bold;
+    }
+    .clear-btn {
+      padding: 8px 15px;
+      background: rgba(255, 107, 107, 0.2);
+      border: 1px solid rgba(255, 107, 107, 0.3);
+      border-radius: 6px;
+      color: #ff6b6b;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .clear-btn:hover {
+      background: rgba(255, 107, 107, 0.3);
+      transform: translateY(-1px);
+    }
   </style>
 </head>
 <body>
@@ -196,10 +233,16 @@
     
     <!-- ENCODE PANEL -->
     <div id="encodePanel" class="panel active">
-      <label for="inputText">Enter your text or lyrics:</label>
+      <div class="input-header">
+        <label for="inputText">Enter your text or lyrics:</label>
+        <div class="input-controls">
+          <span id="charCounter" class="char-counter">2000 characters remaining</span>
+          <button class="clear-btn" onclick="clearText()">🗑️ Clear</button>
+        </div>
+      </div>
       <textarea id="inputText" placeholder="Paste your text, lyrics, or any message here...
 
-Example: We all live in a yellow submarine..."></textarea>
+Example: We all live in a yellow submarine..." maxlength="2000" oninput="updateCharCounter()"></textarea>
       
       <div class="info">
         <strong>How it works:</strong> Each character is converted to its ASCII value, 
@@ -517,6 +560,40 @@ Example: We all live in a yellow submarine..."></textarea>
         document.getElementById('imageInput').files = e.dataTransfer.files;
         loadImage({ target: { files: [file] } });
       }
+    });
+
+    // Character counter and clear functions
+    function updateCharCounter() {
+      const textarea = document.getElementById('inputText');
+      const counter = document.getElementById('charCounter');
+      const maxLength = 2000;
+      const currentLength = textarea.value.length;
+      const remaining = maxLength - currentLength;
+      
+      counter.textContent = `${remaining} characters remaining`;
+      
+      // Update counter color based on remaining characters
+      counter.classList.remove('warning', 'limit');
+      if (remaining < 100) {
+        counter.classList.add('warning');
+      }
+      if (remaining < 20) {
+        counter.classList.add('limit');
+      }
+    }
+
+    function clearText() {
+      const textarea = document.getElementById('inputText');
+      textarea.value = '';
+      updateCharCounter();
+      
+      // Hide any generated canvas
+      document.getElementById('canvasContainer').style.display = 'none';
+    }
+
+    // Initialize character counter on page load
+    document.addEventListener('DOMContentLoaded', function() {
+      updateCharCounter();
     });
   </script>
 </body>
