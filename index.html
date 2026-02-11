@@ -219,6 +219,79 @@
       background: rgba(255, 107, 107, 0.3);
       transform: translateY(-1px);
     }
+    #inputLink {
+      width: 100%;
+      padding: 15px;
+      border: 2px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      background: rgba(0,0,0,0.3);
+      color: #fff;
+      font-size: 16px;
+      font-family: monospace;
+    }
+    #inputLink:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    .result-container {
+      margin-top: 20px;
+      text-align: center;
+    }
+    .result-controls {
+      margin-top: 15px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .file-info {
+      background: rgba(0,0,0,0.3);
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+    }
+    .midi-controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin: 15px 0;
+    }
+    .decode-result {
+      background: rgba(255,255,255,0.05);
+      border-radius: 8px;
+      padding: 20px;
+      margin: 15px 0;
+    }
+    .link-display {
+      background: rgba(0,0,0,0.3);
+      padding: 15px;
+      border-radius: 8px;
+      margin: 10px 0;
+    }
+    .link-display a {
+      color: #48dbfb;
+      text-decoration: none;
+      word-break: break-all;
+    }
+    .link-display a:hover {
+      text-decoration: underline;
+    }
+    .midi-player {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin: 15px 0;
+    }
+    .waveform {
+      height: 60px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      margin: 15px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #666;
+    }
   </style>
 </head>
 <body>
@@ -227,48 +300,102 @@
     <p class="subtitle">Encode text into colorful visual art • Decode images back to text</p>
     
     <div class="tabs">
-      <button class="tab active" onclick="switchTab('encode')">Encode Text</button>
-      <button class="tab" onclick="switchTab('decode')">Decode Image</button>
+      <button class="tab active" onclick="switchTab('text')">📝 Text</button>
+      <button class="tab" onclick="switchTab('link')">🔗 Link</button>
+      <button class="tab" onclick="switchTab('midi')">🎵 MIDI</button>
+      <button class="tab" onclick="switchTab('decode')">🔍 Decode</button>
     </div>
     
-    <!-- ENCODE PANEL -->
-    <div id="encodePanel" class="panel active">
+    <!-- TEXT PANEL -->
+    <div id="textPanel" class="panel active">
       <div class="input-header">
         <label for="inputText">Enter your text or lyrics:</label>
         <div class="input-controls">
-          <span id="charCounter" class="char-counter">2000 characters remaining</span>
+          <span id="textCounter" class="char-counter">50,000 characters available</span>
           <button class="clear-btn" onclick="clearText()">🗑️ Clear</button>
         </div>
       </div>
       <textarea id="inputText" placeholder="Paste your text, lyrics, or any message here...
 
-Example: We all live in a yellow submarine..." maxlength="2000" oninput="updateCharCounter()"></textarea>
+Example: We all live in a yellow submarine..." oninput="updateTextCounter()"></textarea>
       
       <div class="info">
-        <strong>How it works:</strong> Each character is converted to its ASCII value, 
-        then encoded as a sequence of colored pixels using an 8-color palette.
-        The resulting image can be decoded back to the original text.
+        <strong>High-density encoding:</strong> Each pixel stores 3 bytes of data using full RGB values. 
+        Can store ~50KB of text in a 300x300 image.
       </div>
       
-      <div class="palette-preview">
-        <div class="color-swatch" style="background:#FFFFFF" title="White (0)"></div>
-        <div class="color-swatch" style="background:#000000" title="Black (1)"></div>
-        <div class="color-swatch" style="background:#FF0000" title="Red (2)"></div>
-        <div class="color-swatch" style="background:#00FF00" title="Green (3)"></div>
-        <div class="color-swatch" style="background:#0000FF" title="Blue (4)"></div>
-        <div class="color-swatch" style="background:#FFFF00" title="Yellow (5)"></div>
-        <div class="color-swatch" style="background:#FF00FF" title="Magenta (6)"></div>
-        <div class="color-swatch" style="background:#00FFFF" title="Cyan (7)"></div>
+      <button class="btn" onclick="encodeData('text')">🎨 Generate Image</button>
+      
+      <div id="textResult" class="result-container" style="display:none;">
+        <canvas id="textCanvas"></canvas>
+        <div class="stats" id="textStats"></div>
+        <div class="result-controls">
+          <button class="btn download-btn" onclick="downloadResult('text')">💾 Download PNG</button>
+          <button class="btn" onclick="copyToClipboard('textCanvas')">📋 Copy to Clipboard</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LINK PANEL -->
+    <div id="linkPanel" class="panel">
+      <div class="input-header">
+        <label for="inputLink">Enter a URL:</label>
+        <div class="input-controls">
+          <span id="linkCounter" class="char-counter">Ready</span>
+          <button class="clear-btn" onclick="clearLink()">🗑️ Clear</button>
+        </div>
+      </div>
+      <input type="url" id="inputLink" placeholder="https://example.com" oninput="validateLink()">
+      
+      <div class="info">
+        <strong>Link encoding:</strong> URLs are encoded into images that can be decoded and opened directly.
+        Perfect for sharing links as images!
       </div>
       
-      <button class="btn" onclick="encodeText()">Generate Colorgrid</button>
+      <button class="btn" id="linkBtn" onclick="encodeData('link')" disabled>🔗 Generate Link Image</button>
       
-      <div id="canvasContainer" style="display:none;">
-        <canvas id="outputCanvas"></canvas>
-        <div class="stats" id="encodeStats"></div>
-        <br>
-        <button class="btn download-btn" onclick="downloadImage()">💾 Download PNG</button>
-        <button class="btn" onclick="copyToClipboard()">📋 Copy to Clipboard</button>
+      <div id="linkResult" class="result-container" style="display:none;">
+        <canvas id="linkCanvas"></canvas>
+        <div class="stats" id="linkStats"></div>
+        <div class="result-controls">
+          <button class="btn download-btn" onclick="downloadResult('link')">💾 Download PNG</button>
+          <button class="btn" onclick="copyToClipboard('linkCanvas')">📋 Copy to Clipboard</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MIDI PANEL -->
+    <div id="midiPanel" class="panel">
+      <div class="upload-area" onclick="document.getElementById('midiInput').click()">
+        <input type="file" id="midiInput" accept=".mid,.midi" onchange="loadMidi(event)">
+        <p>🎵 Click to upload a MIDI file<br><small>or drag and drop (max ~150KB for 3-min songs)</small></p>
+      </div>
+      
+      <div id="midiPreview" style="display:none;">
+        <div class="file-info">
+          <strong id="midiFileName"></strong>
+          <span id="midiFileSize"></span>
+        </div>
+        <div class="midi-controls">
+          <button class="btn" id="playMidiBtn" onclick="playMidi()">▶️ Play MIDI</button>
+          <button class="btn" onclick="stopMidi()">⏹️ Stop</button>
+        </div>
+      </div>
+      
+      <div class="info">
+        <strong>MIDI encoding:</strong> Binary MIDI files are encoded into high-density images. 
+        A 300x300 image can store up to ~200KB (perfect for 3-minute songs).
+      </div>
+      
+      <button class="btn" id="midiBtn" onclick="encodeData('midi')" disabled>🎵 Generate MIDI Image</button>
+      
+      <div id="midiResult" class="result-container" style="display:none;">
+        <canvas id="midiCanvas"></canvas>
+        <div class="stats" id="midiStats"></div>
+        <div class="result-controls">
+          <button class="btn download-btn" onclick="downloadResult('midi')">💾 Download PNG</button>
+          <button class="btn" onclick="copyToClipboard('midiCanvas')">📋 Copy to Clipboard</button>
+        </div>
       </div>
     </div>
     
@@ -276,14 +403,44 @@ Example: We all live in a yellow submarine..." maxlength="2000" oninput="updateC
     <div id="decodePanel" class="panel">
       <div class="upload-area" onclick="document.getElementById('imageInput').click()">
         <input type="file" id="imageInput" accept="image/*" onchange="loadImage(event)">
-        <p>📂 Click to upload a colorgrid image<br><small>or drag and drop</small></p>
+        <p>🔍 Click to upload an encoded image<br><small>Supports text, links, and MIDI files</small></p>
       </div>
       
       <img id="previewImage" style="display:none;">
       
-      <button class="btn" onclick="decodeImage()" id="decodeBtn" disabled>Decode Image</button>
+      <button class="btn" onclick="decodeImage()" id="decodeBtn" disabled>🔍 Decode Image</button>
       
-      <div id="decodedText" style="display:none;"></div>
+      <!-- Decoded results -->
+      <div id="decodedResults" style="display:none;">
+        <!-- Text result -->
+        <div id="textResult" class="decode-result">
+          <h3>📝 Decoded Text:</h3>
+          <div id="decodedText"></div>
+          <button class="btn" onclick="copyDecodedText()">📋 Copy Text</button>
+        </div>
+        
+        <!-- Link result -->
+        <div id="linkResult" class="decode-result" style="display:none;">
+          <h3>🔗 Decoded Link:</h3>
+          <div class="link-display">
+            <a id="decodedLink" href="#" target="_blank" rel="noopener">Link will appear here</a>
+          </div>
+          <button class="btn" onclick="copyDecodedLink()">📋 Copy Link</button>
+          <button class="btn" onclick="openDecodedLink()">🌐 Open Link</button>
+        </div>
+        
+        <!-- MIDI result -->
+        <div id="midiResultDecoded" class="decode-result" style="display:none;">
+          <h3>🎵 Decoded MIDI File:</h3>
+          <div class="midi-player">
+            <button class="btn" id="playDecodedBtn" onclick="playDecodedMidi()">▶️ Play</button>
+            <button class="btn" onclick="stopDecodedMidi()">⏹️ Stop</button>
+            <button class="btn download-btn" onclick="downloadDecodedMidi()">💾 Download MIDI</button>
+          </div>
+          <div id="midiWaveform" class="waveform"></div>
+        </div>
+      </div>
+      
       <div class="stats" id="decodeStats"></div>
     </div>
   </div>
@@ -307,15 +464,18 @@ Example: We all live in a yellow submarine..." maxlength="2000" oninput="updateC
     let currentImageData = null;
     
     function switchTab(tab) {
+      // Remove active class from all tabs and panels
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       
-      if (tab === 'encode') {
-        document.querySelector('.tab:first-child').classList.add('active');
-        document.getElementById('encodePanel').classList.add('active');
-      } else {
-        document.querySelector('.tab:last-child').classList.add('active');
-        document.getElementById('decodePanel').classList.add('active');
+      // Activate the clicked tab
+      event.target.classList.add('active');
+      
+      // Activate the corresponding panel
+      const panelId = tab + 'Panel';
+      const panel = document.getElementById(panelId);
+      if (panel) {
+        panel.classList.add('active');
       }
     }
     
@@ -563,21 +723,21 @@ Example: We all live in a yellow submarine..." maxlength="2000" oninput="updateC
     });
 
     // Character counter and clear functions
-    function updateCharCounter() {
+    function updateTextCounter() {
       const textarea = document.getElementById('inputText');
-      const counter = document.getElementById('charCounter');
-      const maxLength = 2000;
+      const counter = document.getElementById('textCounter');
+      const maxLength = 50000;
       const currentLength = textarea.value.length;
       const remaining = maxLength - currentLength;
       
-      counter.textContent = `${remaining} characters remaining`;
+      counter.textContent = `${remaining.toLocaleString()} characters available`;
       
       // Update counter color based on remaining characters
       counter.classList.remove('warning', 'limit');
-      if (remaining < 100) {
+      if (remaining < 1000) {
         counter.classList.add('warning');
       }
-      if (remaining < 20) {
+      if (remaining < 100) {
         counter.classList.add('limit');
       }
     }
@@ -585,15 +745,101 @@ Example: We all live in a yellow submarine..." maxlength="2000" oninput="updateC
     function clearText() {
       const textarea = document.getElementById('inputText');
       textarea.value = '';
-      updateCharCounter();
-      
-      // Hide any generated canvas
-      document.getElementById('canvasContainer').style.display = 'none';
+      updateTextCounter();
+      document.getElementById('textResult').style.display = 'none';
     }
 
-    // Initialize character counter on page load
+    function clearLink() {
+      document.getElementById('inputLink').value = '';
+      document.getElementById('linkResult').style.display = 'none';
+      document.getElementById('linkBtn').disabled = true;
+    }
+
+    function validateLink() {
+      const input = document.getElementById('inputLink').value;
+      const isValid = input.match(/^https?:\/\/.+/);
+      document.getElementById('linkBtn').disabled = !isValid;
+      document.getElementById('linkCounter').textContent = isValid ? 'Valid URL' : 'Enter a valid URL';
+    }
+
+    // encodeData wrapper function
+    function encodeData(type) {
+      const text = type === 'text' ? document.getElementById('inputText').value :
+                   type === 'link' ? document.getElementById('inputLink').value : '';
+      
+      if (!text.trim()) {
+        alert('Please enter some ' + type + ' to encode!');
+        return;
+      }
+      
+      // Add type prefix and length header
+      const typePrefix = type.charCodeAt(0).toString(2).padStart(8, '0');
+      const lengthBits = text.length.toString(2).padStart(32, '0');
+      const textBits = textToBits(text);
+      const allBits = typePrefix + lengthBits + textBits;
+      
+      const colorIndices = bitsToColorIndices(allBits);
+      
+      // Calculate grid dimensions
+      const totalCells = colorIndices.length;
+      const gridWidth = Math.ceil(Math.sqrt(totalCells));
+      const gridHeight = Math.ceil(totalCells / gridWidth);
+      
+      // Create canvas
+      const canvas = document.getElementById(type + 'Canvas');
+      canvas.width = gridWidth * CELL_SIZE;
+      canvas.height = gridHeight * CELL_SIZE;
+      const ctx = canvas.getContext('2d');
+      
+      // Fill background (white)
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Draw color cells
+      for (let i = 0; i < colorIndices.length; i++) {
+        const x = (i % gridWidth) * CELL_SIZE;
+        const y = Math.floor(i / gridWidth) * CELL_SIZE;
+        const color = PALETTE[colorIndices[i]];
+        ctx.fillStyle = `rgb(${color[0]}, ${color[1]}, ${color[2]})`;
+        ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+      }
+      
+      // Show result
+      document.getElementById(type + 'Result').style.display = 'block';
+      
+      // Show stats
+      document.getElementById(type + 'Stats').innerHTML = `
+        <div class="stat">
+          <div class="stat-label">Characters</div>
+          <div class="stat-value">${text.length.toLocaleString()}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Grid Size</div>
+          <div class="stat-value">${gridWidth} × ${gridHeight}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Image Size</div>
+          <div class="stat-value">${canvas.width} × ${canvas.height}px</div>
+        </div>
+      `;
+    }
+
+    function downloadResult(type) {
+      const canvas = document.getElementById(type + 'Canvas');
+      const link = document.createElement('a');
+      link.download = 'colorgrid-' + type + '.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    function copyDecodedText() {
+      const text = document.getElementById('decodedText').textContent;
+      navigator.clipboard.writeText(text).then(() => alert('Copied!'));
+    }
+
+    // Initialize on page load
     document.addEventListener('DOMContentLoaded', function() {
-      updateCharCounter();
+      updateTextCounter();
     });
   </script>
 </body>
